@@ -203,20 +203,24 @@ modules:
 
   - name: onnx
     buildsystem: simple
+    build-options:
+      arch:
+        x86_64:
+          env:
+            ONNX_LIB_DIR: runtimes/linux-x64/native
+        aarch64:
+          env:
+            ONNX_LIB_DIR: runtimes/linux-arm64/native
     build-commands:
-      - "cp -r --no-target-directory ./include /app/include"
-      - "cp -r --no-target-directory ./lib /app/lib"
+      - "ln -sr ./${ONNX_LIB_DIR}/libonnxruntime.so ./${ONNX_LIB_DIR}/libonnxruntime.so.1.16.1"
+      - "cp -r --no-target-directory ./build/native/include /app/include"
+      - "cp -r --no-target-directory ./${ONNX_LIB_DIR} /app/lib"
     sources:
       - type: archive
-        only-arches:
-          - x86_64
-        url: https://github.com/microsoft/onnxruntime/releases/download/v1.16.1/onnxruntime-linux-x64-1.16.1.tgz
-        sha256: 53a0f03f71587ed602e99e82773132fc634b74c2d227316fbfd4bf67181e72ed
-      - type: archive
-        only-arches:
-          - aarch64
-        url: https://github.com/microsoft/onnxruntime/releases/download/v1.16.1/onnxruntime-linux-aarch64-1.16.1.tgz
-        sha256: f10851b62eb44f9e811134737e7c6edd15733d2c1549cb6ce403808e9c047385
+        url: https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime/1.16.1
+        dest-filename: onnxruntime.zip
+        strip-components: 0
+        sha256: a868f266afdf52be9c05c4e7152f5d0c2ae523acb5422f9f70c71c8f31865736
 
   - name: piperphonemize
     buildsystem: cmake-ninja
@@ -304,10 +308,18 @@ modules:
         -D_celt_autocorr=rnnoise__celt_autocorr
         -Dcompute_gru=rnnoise_compute_gru
         -Dcompute_dense=rnnoise_compute_dense
+    build-options:
+      arch:
+        x86_64:
+          config-opts:
+            - --enable-x86-rtcd
     sources:
       - type: archive
-        url: https://github.com/GregorR/rnnoise-nu/archive/26269304e120499485438cd93acf5127c6908c68.zip
-        sha256: 93a994a3d59cb89c005f0f861fd522fe268780dc0e2e2acea56945305ed0cbf1
+        url: https://github.com/xiph/rnnoise/archive/70f1d256acd4b34a572f999a05c87bf00b67730d.zip
+        sha256: a8aeeb024e08d5884b9b0b2cddb9b0c357c872a3c7149ca7a23375ccdd7e1190
+      - type: file
+        url: https://media.xiph.org/rnnoise/models/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz
+        sha256: 0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37
 
   - name: boost
     buildsystem: simple
@@ -963,6 +975,7 @@ modules:
       - -DBUILD_PYTHON_MODULE=OFF
       - -DBUILD_ESPEAK=OFF
       - -DBUILD_PIPER=OFF
+      - -DBUILD_PCRE2=OFF
       - -DBUILD_SSPLITCPP=OFF
       - -DBUILD_RHVOICE=OFF
       - -DBUILD_BERGAMOT=OFF
@@ -985,4 +998,4 @@ modules:
     sources:
       - type: git
         url: https://github.com/mkiol/dsnote.git
-        commit: 1c55574db1923e2bd7d6f09bfc6d7015aa0af865
+        commit: 942062c5276b93eb064741f21c13a8bc32a227bd
