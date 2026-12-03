@@ -203,20 +203,24 @@ modules:
 
   - name: onnx
     buildsystem: simple
+    build-options:
+      arch:
+        x86_64:
+          env:
+            ONNX_LIB_DIR: runtimes/linux-x64/native
+        aarch64:
+          env:
+            ONNX_LIB_DIR: runtimes/linux-arm64/native
     build-commands:
-      - "cp -r --no-target-directory ./include /app/include"
-      - "cp -r --no-target-directory ./lib /app/lib"
+      - "ln -sr ./${ONNX_LIB_DIR}/libonnxruntime.so ./${ONNX_LIB_DIR}/libonnxruntime.so.1.16.1"
+      - "cp -r --no-target-directory ./build/native/include /app/include"
+      - "cp -r --no-target-directory ./${ONNX_LIB_DIR} /app/lib"
     sources:
       - type: archive
-        only-arches:
-          - x86_64
-        url: https://github.com/microsoft/onnxruntime/releases/download/v1.16.1/onnxruntime-linux-x64-1.16.1.tgz
-        sha256: 53a0f03f71587ed602e99e82773132fc634b74c2d227316fbfd4bf67181e72ed
-      - type: archive
-        only-arches:
-          - aarch64
-        url: https://github.com/microsoft/onnxruntime/releases/download/v1.16.1/onnxruntime-linux-aarch64-1.16.1.tgz
-        sha256: f10851b62eb44f9e811134737e7c6edd15733d2c1549cb6ce403808e9c047385
+        url: https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime/1.16.1
+        dest-filename: onnxruntime.zip
+        strip-components: 0
+        sha256: a868f266afdf52be9c05c4e7152f5d0c2ae523acb5422f9f70c71c8f31865736
 
   - name: piperphonemize
     buildsystem: cmake-ninja
@@ -304,10 +308,21 @@ modules:
         -D_celt_autocorr=rnnoise__celt_autocorr
         -Dcompute_gru=rnnoise_compute_gru
         -Dcompute_dense=rnnoise_compute_dense
+    build-options:
+      arch:
+        x86_64:
+          config-opts:
+            - --enable-x86-rtcd
     sources:
       - type: archive
-        url: https://github.com/GregorR/rnnoise-nu/archive/26269304e120499485438cd93acf5127c6908c68.zip
-        sha256: 93a994a3d59cb89c005f0f861fd522fe268780dc0e2e2acea56945305ed0cbf1
+        url: https://github.com/xiph/rnnoise/archive/70f1d256acd4b34a572f999a05c87bf00b67730d.zip
+        sha256: a8aeeb024e08d5884b9b0b2cddb9b0c357c872a3c7149ca7a23375ccdd7e1190
+      - type: file
+        url: https://media.xiph.org/rnnoise/models/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz
+        mirror-urls:
+          - https://mirror.math.princeton.edu/pub/redcorelinux/amd64/distfiles/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz
+          - https://gentoo.osuosl.org/distfiles/dd/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz
+        sha256: 0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37
 
   - name: boost
     buildsystem: simple
@@ -662,45 +677,6 @@ modules:
         url: https://github.com/abb128/april-asr/archive/8b52f65dd3fbfa58064de85ab78237335b9de911.zip
         sha256: 4500dc2231290e899d0e249317819c97cfbde2d9a6f240000d12603ae264b09f
 
-  - name: oneapi
-    only-arches:
-      - x86_64
-    buildsystem: simple
-    build-options:
-      no-debuginfo: true
-    cleanup:
-      - /opt/oneapi
-    build-commands:
-      - sh oneapi-installer.sh --extract-folder ./oneapi -a --eula accept --silent --install-dir ${FLATPAK_DEST}/opt/oneapi
-      - chmod -R +w ${FLATPAK_DEST}/opt/oneapi && echo "chmod done" || echo "chmod done with errors"
-    sources:
-      - type: file
-        url: https://registrationcenter-download.intel.com/akdlm/IRC_NAS/20f4e6a1-6b0b-4752-b8c1-e5eacba10e01/l_BaseKit_p_2024.0.0.49564_offline.sh
-        dest-filename: oneapi-installer.sh
-        sha256: f6613cb9c79fbf61c2e541144b8d5c70be845e071f29feb5686b64481528276d
-
-  - name: onednn
-    only-arches:
-      - x86_64
-    buildsystem: cmake-ninja
-    build-options:
-      strip: true
-      no-debuginfo: true
-    cleanup:
-      - /bin
-    config-opts:
-      - -DCMAKE_BUILD_TYPE=Release
-      - -DONEDNN_LIBRARY_TYPE=STATIC
-      - -DONEDNN_BUILD_EXAMPLES=OFF
-      - -DONEDNN_BUILD_TESTS=OFF
-      - -DONEDNN_ENABLE_WORKLOAD=INFERENCE
-      - -DONEDNN_ENABLE_PRIMITIVE=CONVOLUTION;REORDER
-      - -DONEDNN_BUILD_GRAPH=OFF
-    sources:
-      - type: archive
-        url: https://github.com/uxlfoundation/oneDNN/archive/refs/tags/v3.12.5.tar.gz
-        sha256: 9aa83c145b37a21919462e602910346f4b96b8afb7e90f60a23f5591b436ac58
-
   - python3-modules-x86-64.yaml
 
   - name: phonemizer-patch
@@ -728,44 +704,27 @@ modules:
         url: https://files.pythonhosted.org/packages/b3/06/c3a23c9a0263b136c519f033a58d4641e73065fefc7754e9667ec206d992/pybind11-3.0.4-py3-none-any.whl
         sha256: 961720ee652da51d531b7b2451a6bd2bc042b0106e6d9baa48ecb7d58034ce63
 
-  - name: ctranslate2
+  # Due to the limitations of the Flathub infrastructure, it is not possible to build ctranslate2.
+  # To overcome this problem, pre-compiled binaries from https://github.com/mkiol/dsnote are installed.
+  - name: precompiled-binaries
     only-arches:
       - x86_64
-    buildsystem: cmake-ninja
-    build-options:
-      no-debuginfo: true
-      env:
-        CTRANSLATE2_ROOT: /app/extensions/cpu
+    buildsystem: simple
     cleanup:
-      - /extensions/cpu/bin
-      - /extensions/cpu/include
-      - /extensions/cpu/lib/cmake
-    config-opts:
-      - -DCMAKE_BUILD_TYPE=Release
-      - -DBUILD_CLI=OFF
-      - -DCUDA_DYNAMIC_LOADING=ON
-      - -DOPENMP_RUNTIME=COMP
-      - -DWITH_MKL=ON
-      - -DWITH_DNNL=ON
-      - -DWITH_RUY=ON
-      - -DINTEL_ROOT=/app/opt/oneapi
-      - -DCMAKE_CXX_FLAGS=-msse4.1
-      - -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,noexecstack
-      - -DCMAKE_INSTALL_PREFIX=/app/extensions/cpu
-      - -DCMAKE_SYSTEM_PREFIX_PATH=/app
-      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-    post-install:
-      - rm -rf ${FLATPAK_DEST}/lib/python3.13/site-packages/ctranslate2*
-      - mkdir -p ${FLATPAK_DEST}/extensions/cpu
-      - cd python && python setup.py bdist_wheel
-      - pip3 install --verbose --exists-action=i --no-index --prefix=${FLATPAK_DEST}/extensions/cpu --no-build-isolation python/dist/*.whl
-      - strip ${FLATPAK_DEST}/extensions/cpu/lib/libctranslate2.so.4.8.1
+      - /bin
+    build-commands:
+      - pip3 install --verbose --exists-action=i --no-index --prefix=${FLATPAK_DEST}/extensions/cpu --no-build-isolation *.whl
+      - install -Dm644 *.so* ${FLATPAK_DEST}/extensions/cpu/lib/
+      - |
+        set -e
+        cd ${FLATPAK_DEST}/extensions/cpu/lib
+        ln -s libctranslate2.so.4.8.1 libctranslate2.so.4
+        ln -s libctranslate2.so.4.8.1 libctranslate2.so
     sources:
-      - type: git
-        url: https://github.com/OpenNMT/CTranslate2.git
-        commit: v4.8.1
-      - type: patch
-        path: patches/ctranslate2.patch
+      - type: archive
+        strip-components: 0
+        url: https://github.com/mkiol/dsnote/releases/download/b4.9.1-1/flatpak_binaries_cpu_1_5.tar.xz
+        sha256: dca2a739290cf87cf9228932f0e6b362751209ae88ade3567deb69d99d47b12f
 
   - name: html2md
     buildsystem: cmake-ninja
@@ -963,6 +922,7 @@ modules:
       - -DBUILD_PYTHON_MODULE=OFF
       - -DBUILD_ESPEAK=OFF
       - -DBUILD_PIPER=OFF
+      - -DBUILD_PCRE2=OFF
       - -DBUILD_SSPLITCPP=OFF
       - -DBUILD_RHVOICE=OFF
       - -DBUILD_BERGAMOT=OFF
@@ -985,4 +945,4 @@ modules:
     sources:
       - type: git
         url: https://github.com/mkiol/dsnote.git
-        commit: 1c55574db1923e2bd7d6f09bfc6d7015aa0af865
+        commit: cfde71cb31a1e2b2c2f9ab7528a9f18f97553fc8
