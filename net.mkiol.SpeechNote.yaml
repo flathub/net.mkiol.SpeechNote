@@ -25,7 +25,8 @@ finish-args:
   - --env=QT_QUICK_CONTROLS_HOVER_ENABLED=1
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.kde.StatusNotifierWatcher # system tray icon
-  - --talk-name=org.kde.klipper # advanced access to the system clipboard
+# disabled as not allowed in flathub
+#  - --talk-name=org.kde.klipper # advanced access to the system clipboard
 cleanup:
   - /cmake
   - /etc
@@ -941,4 +942,4 @@ modules:
     sources:
       - type: git
         url: https://github.com/mkiol/dsnote.git
-        commit: 427fb4e2aa9ff0e070492df15b611fd23f4c78d9
+        commit: bf359ef9c18562d110bbb0e3925e825f03b70002
