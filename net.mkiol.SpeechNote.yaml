@@ -942,4 +942,4 @@ modules:
     sources:
       - type: git
         url: https://github.com/mkiol/dsnote.git
-        commit: 3164175f8365077e1e45180da0db7f8baaa16007
+        commit: 239b096c62e421ad69bab3ed3098905f005b6e2a
